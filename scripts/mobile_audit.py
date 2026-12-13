@@ -1,8 +1,11 @@
 import sys,json
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 from pw import launch
 B=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8787'
-OUT='/home/user/Data/Dev/cf/hcvs-naiwa-vercel/shots'
+# 從專案根目錄推 shots/，不要寫死成別人的 repo（複製到姊妹站時會整包存錯地方）
+OUT=str(Path(__file__).resolve().parents[1]/'shots')
+Path(OUT).mkdir(parents=True,exist_ok=True)
 with sync_playwright() as p:
     b=launch(p)
     ctx=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True,user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148')
