@@ -334,3 +334,16 @@ R('</style>',bubble_fix_css+'</style>')
 s=s.replace('/img/corner.webp?v=1','/img/corner.webp?v=2')
 open(dst,'w',encoding='utf-8').write(s)
 print('ok', len(s))
+
+# --stale=舊字1,舊字2 → 掃描產出檔是否還殘留已淘汰的文案（改文案後不用再手動 grep 三份檔案）
+import sys as _sys
+for _a in _sys.argv[1:]:
+    if not _a.startswith('--stale='):
+        continue
+    hits = [(k, s.count(k)) for k in _a.split('=', 1)[1].split(',') if k and k in s]
+    for k, n in hits:
+        print(f'STALE "{k}" ×{n} 還在 public/index.html（來源 index.html 或本腳本某處 R() 沒改到）')
+    if hits:
+        _sys.exit(1)
+    print('stale: clean')
+
