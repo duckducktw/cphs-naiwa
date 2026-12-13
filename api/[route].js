@@ -23,23 +23,33 @@ const form = p => ({ method: 'POST', body: p.toString(), headers: { 'content-typ
 // 搜尋索引：上游一次回 1000 筆只要 ~0.4s（要 100 筆反而 0.7s），所以大頁少次抓最快；快取在實例記憶體 + CDN
 const NIDX = new Map();                 // uid -> { t, v }
 const NIDX_TTL = 30 * 60 * 1000;
-const NIDX_PER = 1000;                  // 單次抓取筆數
-const NIDX_MAX = 12;                    // 最多 1.2 萬則
+const NIDX_PER = 3000;                  // 附中上游實測：一次 3000 筆 ~0.7s（要到 5000 也行，10000 會回錯誤）
+const NIDX_MAX = 8;                     // 最多 8 頁（2.4 萬則）
 async function buildIndex(uid) {
-  const page = n => up('widget/site_news/news_query_json.php', form(new URLSearchParams({
-    field: 'time', order: 'DESC', pageNum: n, maxRows: NIDX_PER, uid, tf: '1', auth_type: 'user', keyword: '',
+  const get = (n, rows) => up('widget/site_news/news_query_json.php', form(new URLSearchParams({
+    field: 'time', order: 'DESC', pageNum: n, maxRows: rows, uid, tf: '1', auth_type: 'user', keyword: '',
   })));
-  const first = await page(0);
+  const grab = async (per, from, count) => {          // 併發 4 路抓 [from, from+count) 頁
+    const idx = [];
+    for (let i = from; i < from + count; i++) idx.push(i);
+    const out = [];
+    while (idx.length) {
+      const got = await Promise.all(idx.splice(0, 4).map(n => get(n, per).catch(() => null)));
+      for (const r of got) { if (!r || !r.ok) continue; try { out.push(...JSON.parse(r.body).slice(1)); } catch {} }
+    }
+    return out;
+  };
+  const first = await get(0, NIDX_PER);
   if (!first.ok) throw new Error('upstream');
   const d = JSON.parse(first.body);
-  const meta = d[0] || {};
-  const rows = d.slice(1);
-  const want = +meta.totalRows || rows.length;
-  const todo = [];
-  for (let i = 1, n = Math.min(Math.ceil(want / NIDX_PER), NIDX_MAX); i < n; i++) todo.push(i);
-  while (todo.length) {
-    const got = await Promise.all(todo.splice(0, 6).map(n => page(n).catch(() => null)));
-    for (const r of got) { if (!r || !r.ok) continue; try { rows.push(...JSON.parse(r.body).slice(1)); } catch {} }
+  const want = +((d[0] || {}).totalRows) || d.length - 1;
+  let rows = d.slice(1);
+  const pagesAt = per => Math.min(Math.ceil(want / per), NIDX_MAX);
+  if (pagesAt(NIDX_PER) > 1) rows = rows.concat(await grab(NIDX_PER, 1, pagesAt(NIDX_PER) - 1));
+  if (rows.length < want * 0.9) {                     // 上游偷偷降筆數時，改用 1000 筆小頁補齊
+    const have = new Set(rows.map(x => +x.newsId).filter(Boolean));
+    const rest = await grab(1000, 0, Math.min(Math.ceil(want / 1000), 24));
+    rows = rows.concat(rest.filter(x => !have.has(+x.newsId)));
   }
   const seen = new Set(), compact = [];
   for (const x of rows) {
