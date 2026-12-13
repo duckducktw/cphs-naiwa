@@ -515,7 +515,7 @@ body.modal-open{overflow:hidden}
     <div class="stat"><img class="nl" src="/img/nl1.webp?v=2" alt="" loading="lazy" draggable="false"><b id="st-news">—</b><span>校園公告</span><small>每一則都是奶龍用肚子壓出來的，所以很平</small></div>
     <div class="stat"><img class="nl" src="/img/nl2.webp?v=2" alt="" loading="lazy" draggable="false"><b>10</b><span>教學單位</span><small>十個教學單位排排站，奶龍看完直接選了三類組</small></div>
     <div class="stat"><img class="nl" src="/img/nl3.webp?v=2" alt="" loading="lazy" draggable="false"><b>12</b><span>行政單位</span><small>十二位長老鎮守竹北，公文跑一趟等於取經</small></div>
-    <div class="stat"><img class="nl" src="/img/nl4.webp?v=2" alt="" loading="lazy" draggable="false"><b>30</b><span>週年</span><small>學校三十歲了，奶龍還是三歲，這就是差距</small></div>
+    <div class="stat"><img class="nl" src="/img/nl4.webp?v=2" alt="" loading="lazy" draggable="false"><b id="st-age">34</b><span>週年</span><small>民國81年創校，奶龍重修次數已經超過校齡</small></div>
   </div></div>
 
   <section><div class="wrap">
@@ -704,7 +704,7 @@ function initNL(){
   const bg=$('#nl-bg');for(let i=0;i<10;i++){const z=40+Math.random()*60;bg.insertAdjacentHTML('beforeend',`<img src="/img/nl${i%8}.webp?v=2" alt="" style="left:${Math.random()*95}%;width:${z}px;height:${z}px;animation-duration:${18+Math.random()*20}s;animation-delay:-${Math.random()*30}s">`);}
   const pet=$('#nl-pet'),pb=$('#pbub');let n=1;
   pet.onclick=e=>{say(pb,LINES[n++%LINES.length]);burst(e.clientX,e.clientY);};
-  setTimeout(()=>say(pb,'恭喜你刷到竹北奶龍，三十年才出一次，不轉發段考全倒'),1200);
+  setTimeout(()=>say(pb,'恭喜你刷到竹北奶龍，一輩子才出一次，不轉發段考全倒'),1200);
   const m=$('#mascot'),mb=$('#mbub');let mi=0;if(m)m.onclick=e=>{mi=(mi+1)%8;$('#mimg').src='/img/nl'+mi+'.webp?v=2';mb.textContent=LINES[Math.floor(Math.random()*LINES.length)];burst(e.clientX,e.clientY);};
   const CL=['喔哈哈哈哈哈哈'];
   const cn=$('#corner'),cb=$('#cbub');let ci=0;
@@ -714,6 +714,7 @@ function initNL(){
 
 let booted=false;
 function boot(){ if(booted) return; booted=true;
+  const ya=$('#st-age');if(ya)ya.textContent=String(new Date().getFullYear()-1992);
   /* menu */
   const M=[['行政單位',tree(ADMIN),''],['教學單位',tree(TEACH),''],['其他單位',tree(OTHER),''],
     ['快速入口',QUICK.map(q=>A({t:q[0],h:q[1]})).join(''),''],
